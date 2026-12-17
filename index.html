@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CelloClock — Anime Immune System Clock</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD: Clock + Battle Status + Controls -->
+    <header class="top-hud">
+      <div class="brand-clock">
+        <div class="clock-dial-wrap" title="Current Hour Battle Progress">
+          <svg class="clock-ring" viewBox="0 0 68 68">
+            <circle class="ring-bg" cx="34" cy="34" r="29" />
+            <circle class="ring-fill" id="hour-ring-fill" cx="34" cy="34" r="29" />
+          </svg>
+          <div class="clock-heart">❤️</div>
+        </div>
+        <div class="clock-readout">
+          <div class="clock-title-row">
+            <span class="app-badge">CELLOCLOCK</span>
+            <span class="phase-pill" id="phase-pill">Phase 1: Patrol</span>
+          </div>
+          <div class="digital-time" id="digital-time">12:00:00</div>
+          <div class="hour-countdown" id="hour-countdown">Hour Battle: 60m 00s left</div>
+        </div>
+      </div>
+
+      <!-- Tug-of-War Battle Bar -->
+      <div class="battle-hud">
+        <div class="battle-header">
+          <div class="side-label immune-label">
+            <span class="dot immune-dot"></span>
+            <span>Immune Squad</span>
+            <strong id="immune-score-pct">50%</strong>
+          </div>
+          <div class="germ-title-center">
+            <span class="vs-badge">VS</span>
+            <span id="current-germ-name">Scanning...</span>
+            <span class="germ-type-tag" id="current-germ-type">VIRUS</span>
+          </div>
+          <div class="side-label germ-label">
+            <strong id="germ-score-pct">50%</strong>
+            <span id="germ-count-label">Germs</span>
+            <span class="dot germ-dot"></span>
+          </div>
+        </div>
+        <div class="tug-bar-track">
+          <div class="tug-bar-immune" id="tug-bar-immune" style="width: 50%"></div>
+          <div class="tug-marker" id="tug-marker" style="left: 50%">⚔️</div>
+        </div>
+        <div class="germ-traits-row" id="germ-traits-row"></div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls-hud">
+        <div class="speed-group" role="group" aria-label="Clock Speed">
+          <button class="ctrl-btn active" data-speed="1" title="Real-Time Clock (1 hour = 60 min)">1× Live</button>
+          <button class="ctrl-btn" data-speed="60" title="Fast Demo (1 hour = 1 min)">60×</button>
+          <button class="ctrl-btn" data-speed="360" title="Turbo Demo (1 hour = 10 sec)">360×</button>
+        </div>
+        <div class="action-group">
+          <button class="ctrl-btn accent-btn" id="btn-next-hour" title="Trigger a new mutated germ hour">⚡ New Hour</button>
+          <button class="ctrl-btn icon-btn" id="btn-sound" title="Toggle cute sound effects">🔇</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace: Inside-the-Body Canvas + Side Drawer -->
+    <main class="main-stage">
+      <section class="arena-panel">
+        <canvas id="body-canvas"></canvas>
+
+        <!-- Floating Legend / Tip -->
+        <div class="arena-tip">
+          ✨ Click any cell or germ to say hi &amp; see its profile!
+        </div>
+
+        <!-- Hour Result Banner Overlay -->
+        <div class="result-banner hidden" id="result-banner">
+          <div class="result-card" id="result-card">
+            <div class="result-emoji" id="result-emoji">🎉</div>
+            <h2 id="result-title">IMMUNE VICTORY!</h2>
+            <p id="result-subtitle">Memory Cells saved this germ's blueprint!</p>
+            <div class="result-learned" id="result-learned"></div>
+          </div>
+        </div>
+
+        <!-- Cell / Germ Inspector Popover -->
+        <div class="inspector-card hidden" id="inspector-card">
+          <button class="close-inspector" id="close-inspector" aria-label="Close">✕</button>
+          <div class="inspector-header">
+            <div class="inspector-avatar" id="inspector-avatar">🛡️</div>
+            <div>
+              <h3 id="inspector-name">Captain Neutro</h3>
+              <span class="inspector-role" id="inspector-role">Neutrophil • First Responder</span>
+            </div>
+          </div>
+          <p class="inspector-quote" id="inspector-quote">"No germ gets past me!"</p>
+          <p class="inspector-personality" id="inspector-personality"></p>
+          <div class="inspector-fact">
+            <strong>🔬 Real Biology:</strong>
+            <span id="inspector-fact-text"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Panel: Tabs for Squad, Immune Memory, and Battle Log -->
+      <aside class="side-panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="squad">🧬 Squad</button>
+          <button class="tab-btn" data-tab="memory">🧠 Memory</button>
+          <button class="tab-btn" data-tab="log">📋 History</button>
+        </div>
+
+        <!-- Tab 1: Immune Squad -->
+        <div class="tab-content active" id="tab-squad">
+          <div class="panel-intro">
+            <div class="stat-chips">
+              <div class="stat-chip">
+                <span class="stat-num" id="stat-wins">0</span>
+                <span class="stat-lbl">Wins</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-num" id="stat-losses">0</span>
+                <span class="stat-lbl">Colds</span>
+              </div>
+              <div class="stat-chip">
+                <span class="stat-num" id="stat-iq">Lv.1</span>
+                <span class="stat-lbl">Immune IQ</span>
+              </div>
+            </div>
+          </div>
+          <div class="squad-list" id="squad-list"></div>
+        </div>
+
+        <!-- Tab 2: Immune Memory Bank -->
+        <div class="tab-content" id="tab-memory">
+          <div class="memory-header">
+            <p class="memory-desc">Every battle teaches your Memory Cells to recognize germ mutations faster next hour!</p>
+            <div class="recognition-pill" id="recognition-pill">Current Match: 0%</div>
+          </div>
+          <div class="antigen-list" id="antigen-list"></div>
+          <button class="reset-memory-btn" id="btn-reset-memory">🔄 Reset Immune Memory</button>
+        </div>
+
+        <!-- Tab 3: Hourly Battle History -->
+        <div class="tab-content" id="tab-log">
+          <div class="history-list" id="history-list">
+            <div class="empty-state">No completed hour battles yet. Watch the current hour unfold or try 60× speed!</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
